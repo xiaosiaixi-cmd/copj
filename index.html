@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>白苑的专属生日游乐园 🎂</title>
+    <!-- 核心样式库：绝对不能丢失 -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Ma+Shan+Zheng&family=Noto+Sans+SC:wght@400;500;700&display=swap" rel="stylesheet">
+
+    <style>
+        body {
+            font-family: 'Noto Sans SC', sans-serif;
+            /* 库洛米专属背景：浅紫到淡紫的渐变 */
+            background: linear-gradient(135deg, #f3e8ff 0%, #fae8ff 100%);
+            color: #4a4a4a;
+            /* 初始状态锁定滚动，等待密码解锁 */
+            overflow: hidden;
+        }
+        .font-cursive { font-family: 'Ma Shan Zheng', cursive; }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.65);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.8);
+            border-radius: 24px;
+            /* 库洛米专属紫黑色阴影 */
+            box-shadow: 0 10px 40px rgba(168, 85, 247, 0.2);
+        }
+
+        .pulse-btn {
+            animation: pulse-soft 2s infinite;
+        }
+        @keyframes pulse-soft {
+            0% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.7); }
+            70% { box-shadow: 0 0 0 15px rgba(168, 85, 247, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(168, 85, 247, 0); }
+        }
+
+        /* 隐藏元素的初始状态，用于滚动淡入 */
+        .fade-in-section {
+            opacity: 0;
+            transform: translateY(40px);
+            transition: opacity 1s ease-out, transform 1s ease-out;
+            will-change: opacity, visibility;
+        }
+        .fade-in-section.is-visible {
+            opacity: 1;
+            transform: none;
+        }
+    </style>
+</head>
+<body class="relative min-h-screen">
+
+<div id="login-overlay" class="fixed inset-0 z-[100] flex flex-col items-center justify-center bg-gradient-to-br from-[#f3e8ff] to-[#fae8ff] transition-opacity duration-1000">
+
+    <!-- 库洛米门神：左右护法 (仅在平板及以上屏幕显示防止挡住密码框) -->
+    <img src="库洛米1.png" alt="库洛米1" class="hidden md:block absolute left-10 md:left-32 top-1/2 -translate-y-1/2 w-48 lg:w-72 object-contain animate-[float_4s_ease-in-out_infinite] z-[105]">
+    <img src="库洛米2.png" alt="库洛米2" class="hidden md:block absolute right-10 md:right-32 top-1/2 -translate-y-1/2 w-48 lg:w-72 object-contain animate-[float_5s_ease-in-out_infinite_reverse] z-[105]">
+
+    <!-- 自定义浮动动画 -->
+    <style>
+        @keyframes float {
+            0% { transform: translateY(-50%) translateX(0); }
+            50% { transform: translateY(-60%) translateX(10px); }
+            100% { transform: translateY(-50%) translateX(0); }
+        }
+    </style>
+
+    <div class="glass-card p-10 text-center max-w-sm mx-4 transform transition-all hover:scale-105 shadow-2xl relative overflow-hidden z-[110]">
+        <div class="absolute -right-10 -top-10 text-8xl opacity-10 rotate-12">💌</div>
+
+        <div class="text-6xl mb-4 animate-bounce" style="animation-duration: 3s;">🔐</div>
+        <h2 class="text-3xl font-bold font-cursive text-purple-600 mb-2">苑姐专属</h2>
+        <p class="text-gray-500 text-sm mb-8 font-medium">需要密码才能打开哦？</p>
+
+        <input type="password" id="secret-code" placeholder="提示: 苑姐的生日(4位)" class="w-full text-center px-4 py-3 rounded-full border-2 border-purple-200 focus:border-purple-500 focus:outline-none mb-2 text-purple-600 font-bold bg-white/50 backdrop-blur-sm tracking-widest shadow-inner transition-all">
+
+        <p id="error-msg" class="text-red-400 text-sm h-5 mb-6 opacity-0 transition-opacity font-medium">密码不对哦，再想想？🥺</p>
+
+        <button id="unlock-btn" class="w-full bg-gradient-to-r from-purple-500 to-fuchsia-500 text-white font-bold py-3 rounded-full shadow-lg hover:shadow-xl hover:scale-105 active:scale-95 transition-all duration-300 flex items-center justify-center gap-2">
+            <span>解锁游乐园</span> 😈
+        </button>
+    </div>
+</div>
+
+<div id="sakura-container" class="fixed inset-0 pointer-events-none z-0 overflow-hidden"></div>
+
+<nav class="fixed top-0 w-full z-50 glass-card rounded-none py-4 px-6 flex justify-between items-center transition-all duration-300">
+    <div class="text-2xl font-bold font-cursive text-purple-600 tracking-wider">Project Kuromi</div>
+    <div class="hidden md:flex space-x-8 font-medium">
+        <a href="#intro" class="hover:text-purple-500 transition">序章</a>
+        <a href="#memories" class="hover:text-purple-500 transition">闪光碎片</a>
+        <a href="#video-theater" class="hover:text-purple-500 transition">回忆放映厅</a>
+    </div>
+
+    <!-- BGM 音乐播放按钮 -->
+    <button id="bgm-btn" class="bg-gradient-to-r from-purple-500 to-fuchsia-500 text-white px-5 py-2 rounded-full text-sm font-bold shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-300">
+        播放专属BGM🎵
+    </button>
+
+    <!-- 隐藏的音频播放器 -->
+    <audio id="bgm-audio" loop preload="auto">
+        <source src="生日快乐.mp3" type="audio/mpeg">
+    </audio>
+</nav>
+
+<section id="intro" class="min-h-screen flex flex-col items-center justify-center pt-20 px-6 relative z-10">
+    <div class="text-center glass-card p-12 max-w-4xl mx-auto transform transition-all duration-1000">
+        <div class="inline-block mb-6 px-6 py-2 bg-white border border-purple-200 text-purple-600 rounded-full text-sm font-bold tracking-widest shadow-[0_4px_15px_rgba(168,85,247,0.3)]">
+            ✨ 红烛摇曳照绮窗，豆蔻梢头春意长 ✨
+        </div>
+
+        <h1 class="text-5xl md:text-7xl font-cursive mb-6 text-transparent bg-clip-text bg-gradient-to-r from-purple-600 to-fuchsia-500">
+            苑姐生日快乐!!! 🎂
+        </h1>
+
+        <p class="text-lg md:text-xl text-gray-600 mb-10 mx-auto leading-relaxed font-medium">
+            盛夏七月，微风正好，感谢白苑。<br>
+            <br>
+            愿你今后的每一天，都像漫天樱花一样。<br>
+            <br>
+            <span class="text-purple-600 font-bold text-2xl tracking-widest block mt-2">✨ だから眩しい ✨</span>
+        </p>
+
+        <div class="relative inline-block mt-4">
+            <button id="start-journey" class="pulse-btn bg-gradient-to-r from-purple-500 to-fuchsia-500 text-white text-xl font-bold px-12 py-4 rounded-full shadow-2xl hover:scale-105 transition-all duration-300">
+                开启苑姐的专属惊喜 💌
+            </button>
+        </div>
+    </div>
+</section>
+
+<section id="memories" class="py-24 px-6 max-w-6xl mx-auto relative z-10 fade-in-section">
+    <div class="text-center mb-20">
+        <h2 class="text-4xl md:text-5xl font-bold font-cursive text-purple-600 mb-4 drop-shadow-sm">记忆里的闪光碎片 ✨</h2>
+        <p class="text-gray-500 text-lg font-medium">从洛克王国的初遇到深夜里的交心，每一帧都是我珍藏的宝藏。</p>
+    </div>
+
+    <div class="space-y-32">
+        <!-- 故事一：洛克王国 -->
+        <div class="glass-card p-8 md:p-12 relative overflow-hidden flex flex-col gap-8">
+            <div class="absolute -right-4 -top-4 text-8xl opacity-10">🎮</div>
+
+            <div class="text-center max-w-3xl mx-auto z-10 mb-2">
+                <h3 class="text-3xl font-bold mb-6 text-purple-600 flex items-center justify-center gap-3">
+                    <span class="text-4xl">🐰</span> 魔法世界的奇妙相遇
+                </h3>
+                <p class="text-gray-700 leading-relaxed text-lg font-medium">
+                    一切的缘分，都开始于那个充满魔法的<strong>洛克王国</strong>。<br>
+                    这些被定格的瞬间，是我们一路走来最珍贵的记忆碎片。
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8 z-10">
+                <div class="flex flex-col gap-4 group">
+                    <div class="aspect-video bg-purple-50 rounded-xl shadow-[0_10px_20px_rgba(168,85,247,0.2)] border-[6px] border-white group-hover:scale-105 transition-transform duration-300 overflow-hidden cursor-zoom-in">
+                        <img src="dd6b47465ac8beb5a8e6cda7a9ac009f.jpg" alt="相遇的起点" class="w-full h-full object-cover group-hover:opacity-90 transition-opacity zoomable-img">
+                    </div>
+                    <div class="px-2 text-left">
+                        <h4 class="text-purple-600 font-bold mb-1 text-base flex items-center gap-1"><span>✨</span> 相遇的契机</h4>
+                        <p class="text-gray-600 text-sm leading-relaxed">这是我们相遇的起点。现在回想起来，真的多亏了 bro 那个“神秘魔法盒”。谁能想到，一次小小的好奇，竟开启了我们这段珍贵的友谊。</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-4 group">
+                    <div class="aspect-video bg-purple-50 rounded-xl shadow-[0_10px_20px_rgba(168,85,247,0.2)] border-[6px] border-white group-hover:scale-105 transition-transform duration-300 overflow-hidden cursor-zoom-in">
+                        <img src="d20b8ef18d839732861001469d282919.jpg" alt="倾听与安慰" class="w-full h-full object-cover group-hover:opacity-90 transition-opacity zoomable-img">
+                    </div>
+                    <div class="px-2 text-left">
+                        <h4 class="text-purple-600 font-bold mb-1 text-base flex items-center gap-1"><span>🌙</span> 温暖的倾听</h4>
+                        <p class="text-gray-600 text-sm leading-relaxed">谢谢你当时愿意倾听我的故事，给了我最纯真的安慰。哪怕那些事都已成过往，但你那份天真烂漫和善意，我一直珍藏在心里。</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-4 group">
+                    <div class="aspect-video bg-purple-50 rounded-xl shadow-[0_10px_20px_rgba(168,85,247,0.2)] border-[6px] border-white group-hover:scale-105 transition-transform duration-300 overflow-hidden cursor-zoom-in">
+                        <img src="99ccfc86390721ccc1361beb9b34b905.jpg" alt="交集的延伸" class="w-full h-full object-cover group-hover:opacity-90 transition-opacity zoomable-img">
+                    </div>
+                    <div class="px-2 text-left">
+                        <h4 class="text-purple-600 font-bold mb-1 text-base flex items-center gap-1"><span>🎮</span> 交集的延伸</h4>
+                        <p class="text-gray-600 text-sm leading-relaxed">后来我发现了有趣的新游戏，你也从不扫兴。于是我们的交集不仅限于洛克王国，谢谢你的每一次默契陪伴，有你真好。</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 故事二：深夜交心 -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-12 items-center">
+            <div class="glass-card p-10 relative overflow-hidden">
+                <div class="absolute -left-4 -bottom-4 text-8xl opacity-10">🌙</div>
+                <h3 class="text-3xl font-bold mb-6 text-fuchsia-500 flex items-center gap-3">
+                    <span class="text-4xl">💬</span> 苑老师的专属咨询室
+                </h3>
+                <p class="text-gray-700 leading-relaxed text-lg mb-4 font-medium">
+                    慢慢地，从游戏里默契的玩伴，变成了现实里无话不谈的知心人。我喜欢叫你<strong>“苑老师”</strong>，听着你的开导，也喜欢和你探讨那些深奥的心理防御机制。
+                </p>
+                <p class="text-gray-700 leading-relaxed text-lg font-medium">
+                    你说自己“防御机制比较强”，其实没关系的呀。不管是打字费劲想让我打电话的你，还是认真剖析自己内心的你，都很真实可爱。在我的“心理咨询室”里，你可以永远做那个最放松的白苑。
+                </p>
+            </div>
+            <div class="relative flex justify-center">
+                <div class="flex flex-col sm:flex-row gap-6 justify-center items-center w-full">
+                    <div class="w-[60%] sm:w-[45%] max-w-[260px] aspect-[9/16] bg-purple-50 rounded-2xl shadow-[0_20px_40px_rgba(0,0,0,0.15)] border-[8px] border-white transform rotate-2 hover:scale-105 hover:z-20 transition-all duration-300 overflow-hidden">
+                        <img src="剑王3.jpg" alt="聊天记录1" class="w-full h-full object-cover zoomable-img cursor-zoom-in">
+                    </div>
+                    <div class="w-[60%] sm:w-[45%] max-w-[260px] aspect-[9/16] bg-purple-50 rounded-2xl shadow-[0_20px_40px_rgba(0,0,0,0.15)] border-[8px] border-white transform -rotate-3 hover:scale-105 hover:z-20 transition-all duration-300 sm:mt-16 overflow-hidden">
+                        <img src="心理咨询.jpg" alt="聊天记录2" class="w-full h-full object-cover zoomable-img cursor-zoom-in">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 故事三：与苑姐の欢乐日常 (2x2 田字格布局) -->
+        <div class="glass-card p-8 md:p-12 relative overflow-hidden flex flex-col gap-8">
+            <div class="absolute -right-4 -bottom-4 text-8xl opacity-10">🕹️</div>
+
+            <div class="text-center max-w-3xl mx-auto z-10 mb-2">
+                <h3 class="text-3xl font-bold text-purple-600 flex items-center justify-center gap-3">
+                    <span class="text-4xl">👾</span> 与苑姐の欢乐日常
+                </h3>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-10 z-10">
+                <div class="flex flex-col gap-4 group">
+                    <div class="aspect-square sm:aspect-video bg-[#f8f9fa] rounded-xl shadow-[0_10px_20px_rgba(168,85,247,0.15)] border-[6px] border-white group-hover:scale-105 transition-transform duration-300 overflow-hidden flex items-center justify-center cursor-zoom-in">
+                        <img src="4ee04a6821cbf7dfc2a18a0336e56b6a.png" alt="通关默契" class="w-full h-full object-contain p-2 group-hover:opacity-90 transition-opacity zoomable-img">
+                    </div>
+                    <div class="px-2 text-left">
+                        <h4 class="text-purple-600 font-bold mb-2 text-base flex items-center gap-1"><span>🏆</span> 满分的通关默契</h4>
+                        <p class="text-gray-600 text-sm leading-relaxed">明明苑姐也是第一次玩，但是咱们在一起就可以一次性过掉第四关，咱们真棒o(￣▽￣)ｄ good</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-4 group">
+                    <div class="aspect-square sm:aspect-video bg-[#f8f9fa] rounded-xl shadow-[0_10px_20px_rgba(168,85,247,0.15)] border-[6px] border-white group-hover:scale-105 transition-transform duration-300 overflow-hidden flex items-center justify-center cursor-zoom-in">
+                        <img src="砸头.png" alt="征战REPO" class="w-full h-full object-contain p-2 group-hover:opacity-90 transition-opacity zoomable-img">
+                    </div>
+                    <div class="px-2 text-left">
+                        <h4 class="text-purple-600 font-bold mb-2 text-base flex items-center gap-1"><span>⚔️</span> 征战REPO</h4>
+                        <p class="text-gray-600 text-sm leading-relaxed">苑姐是个沙银饭，当时真的给我笑惨了，我没想到自己会死在苑姐手里，不过死在苑姐手里也值了，嘻嘻</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-4 group">
+                    <div class="aspect-square sm:aspect-video bg-[#f8f9fa] rounded-xl shadow-[0_10px_20px_rgba(168,85,247,0.15)] border-[6px] border-white group-hover:scale-105 transition-transform duration-300 overflow-hidden flex items-center justify-center cursor-zoom-in">
+                        <img src="f809e78e2c2e6275398aeac603cdb7a9.png" alt="温柔与细腻" class="w-full h-full object-contain p-2 group-hover:opacity-90 transition-opacity zoomable-img">
+                    </div>
+                    <div class="px-2 text-left">
+                        <h4 class="text-purple-600 font-bold mb-2 text-base flex items-center gap-1"><span>👼</span> 苑姐真的是个好人</h4>
+                        <p class="text-gray-600 text-sm leading-relaxed">她总是会担心自己的言行会不会给他人造成不适，总是谋定后动，真的很幸运遇到这么好的人</p>
+                    </div>
+                </div>
+
+                <div class="flex flex-col gap-4 group">
+                    <div class="aspect-square sm:aspect-video bg-[#f8f9fa] rounded-xl shadow-[0_10px_20px_rgba(168,85,247,0.15)] border-[6px] border-white group-hover:scale-105 transition-transform duration-300 overflow-hidden flex items-center justify-center cursor-zoom-in">
+                        <img src="倾听.png" alt="耐心与回应" class="w-full h-full object-contain p-2 group-hover:opacity-90 transition-opacity zoomable-img">
+                    </div>
+                    <div class="px-2 text-left">
+                        <h4 class="text-purple-600 font-bold mb-2 text-base flex items-center gap-1"><span>💌</span> 苑姐超有耐心，事事有回应</h4>
+                        <p class="text-gray-600 text-sm leading-relaxed">苑姐她总是会耐心的听完，看完我发她的东西，因为我也想把我的快乐传递给她，而她也不会敷衍了事，真的让我事事有回应，件件有着落，凡事有交代</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section id="video-theater" class="py-24 px-6 max-w-5xl mx-auto relative z-10 fade-in-section">
+    <div class="glass-card p-12 text-center relative overflow-hidden">
+        <div class="absolute top-4 left-6 text-4xl animate-bounce" style="animation-duration: 3s;">🎬</div>
+        <div class="absolute bottom-6 right-8 text-3xl animate-pulse">✨</div>
+
+        <h2 class="text-4xl font-bold font-cursive text-purple-600 mb-4">回忆厅 📽️</h2>
+        <p class="text-gray-500 text-lg mb-10 font-medium">这是我们一起游玩的美好时光哦白苑</p>
+
+        <div class="relative w-full aspect-video bg-purple-100 rounded-2xl overflow-hidden shadow-inner border-4 border-white flex items-center justify-center">
+            <video controls class="w-full h-full object-cover" preload="metadata" poster="https://placehold.co/800x450/e9d5ff/a855f7?text=Video+Placeholder">
+                <source src="REPO.mp4" type="video/mp4">
+                你的浏览器不支持视频播放，请升级浏览器哦。
+            </video>
+        </div>
+
+        <div class="mt-8 flex flex-wrap justify-center gap-4">
+            <span class="px-4 py-2 bg-purple-100 text-purple-600 rounded-full text-sm font-bold shadow-sm">🎞️ 独家记忆</span>
+            <span class="px-4 py-2 bg-fuchsia-100 text-fuchsia-600 rounded-full text-sm font-bold shadow-sm">📱 完美适配</span>
+        </div>
+    </div>
+</section>
+
+<!-- 🎁 新增：生日蛋糕与礼物环节 🎁 -->
+<section id="gift-entry" class="py-24 px-6 max-w-5xl mx-auto relative z-10 fade-in-section">
+    <div class="glass-card p-12 flex flex-col items-center justify-center text-center relative overflow-hidden">
+        <div class="absolute -left-6 -top-6 text-6xl opacity-20 rotate-12">🎈</div>
+        <div class="absolute -right-6 -bottom-6 text-6xl opacity-20 -rotate-12">🎉</div>
+
+        <h2 id="cake-title" class="text-4xl font-bold font-cursive text-purple-600 mb-4 transition-all duration-300">许个愿，吹灭蜡烛吧！</h2>
+        <p id="cake-desc" class="text-gray-500 font-medium mb-10 transition-opacity duration-300">（点击下方按钮唤醒麦克风，对着手机吹气，或者直接点击火苗哦）</p>
+
+        <!-- 唤醒麦克风按钮 -->
+        <button id="mic-btn" class="pulse-btn bg-gradient-to-r from-purple-500 to-fuchsia-500 text-white font-bold text-lg px-8 py-3 rounded-full shadow-lg hover:scale-105 active:scale-95 transition-all duration-300 mb-8 z-10">
+            🎤 准备吹蜡烛
+        </button>
+
+        <!-- 纯手工 CSS 蛋糕 (3根蜡烛) -->
+        <div id="interactive-cake" class="hidden relative mt-8 mb-16 w-56 mx-auto">
+            <!-- 3根蜡烛容器 -->
+            <div class="absolute -top-12 left-0 w-full flex justify-center gap-6 z-20">
+                <!-- 蜡烛 1 -->
+                <div class="candle relative flex flex-col items-center">
+                    <div class="flame cursor-pointer absolute -top-8 text-3xl hover:scale-125 transition-transform" title="点击吹灭">🔥</div>
+                    <div class="smoke hidden absolute -top-8 text-3xl opacity-0 transition-opacity duration-700">💨</div>
+                    <div class="w-3 h-10 bg-fuchsia-300 rounded-sm border border-fuchsia-400"></div>
+                </div>
+                <!-- 蜡烛 2 -->
+                <div class="candle relative flex flex-col items-center">
+                    <div class="flame cursor-pointer absolute -top-8 text-3xl hover:scale-125 transition-transform" title="点击吹灭">🔥</div>
+                    <div class="smoke hidden absolute -top-8 text-3xl opacity-0 transition-opacity duration-700">💨</div>
+                    <div class="w-3 h-12 bg-purple-300 rounded-sm border border-purple-400 -mt-2"></div>
+                </div>
+                <!-- 蜡烛 3 -->
+                <div class="candle relative flex flex-col items-center">
+                    <div class="flame cursor-pointer absolute -top-8 text-3xl hover:scale-125 transition-transform" title="点击吹灭">🔥</div>
+                    <div class="smoke hidden absolute -top-8 text-3xl opacity-0 transition-opacity duration-700">💨</div>
+                    <div class="w-3 h-10 bg-fuchsia-300 rounded-sm border border-fuchsia-400"></div>
+                </div>
+            </div>
+            <!-- 蛋糕体 -->
+            <div class="w-full h-24 bg-[#fff0f5] rounded-2xl border-[4px] border-purple-300 relative shadow-xl overflow-hidden">
+                <!-- 巧克力滴落/糖霜效果 -->
+                <div class="absolute top-0 left-0 w-full flex justify-around">
+                    <div class="w-5 h-8 bg-purple-200 rounded-b-full"></div>
+                    <div class="w-6 h-6 bg-purple-200 rounded-b-full mt-2"></div>
+                    <div class="w-5 h-9 bg-purple-200 rounded-b-full"></div>
+                    <div class="w-7 h-5 bg-purple-200 rounded-b-full mt-1"></div>
+                    <div class="w-5 h-7 bg-purple-200 rounded-b-full"></div>
+                </div>
+                <div class="absolute bottom-2 w-full text-center text-purple-400 font-cursive text-xl font-bold">Happy Birthday</div>
+            </div>
+        </div>
+
+        <div class="h-20 flex items-center justify-center w-full">
+            <button id="gift-btn" class="hidden pulse-btn bg-gradient-to-r from-purple-500 to-fuchsia-600 text-white font-bold text-xl px-12 py-4 rounded-full shadow-2xl hover:scale-105 active:scale-95 transition-all duration-300">
+                🎁 开启专属生日礼物 🎁
+            </button>
+        </div>
+    </div>
+</section>
+
+<footer class="py-12 text-center text-gray-400 text-sm font-medium relative z-10">
+    <p>© 2024 Project Kuromi - 专属白苑的生日游乐园 🎂</p>
+</footer>
+
+<!-- 专属图片放大灯箱 (Modal) -->
+<div id="image-lightbox" class="fixed inset-0 z-[200] hidden items-center justify-center bg-black/85 backdrop-blur-md transition-opacity duration-300 opacity-0 cursor-zoom-out">
+    <div class="absolute top-6 right-8 text-white/70 hover:text-white text-5xl cursor-pointer transition-colors z-[210]" id="close-lightbox">&times;</div>
+    <img id="lightbox-img" src="" alt="放大查看" class="max-w-[95vw] max-h-[90vh] object-contain rounded-lg shadow-2xl transform scale-95 transition-transform duration-300 z-[205] cursor-default">
+</div>
+
+<!-- 🎁 礼物环节：全屏盲盒与最终惊喜界面 🎁 -->
+<div id="gift-page" class="fixed inset-0 z-[250] hidden bg-gradient-to-br from-[#f3e8ff] to-[#fae8ff] overflow-y-auto transition-opacity duration-500 opacity-0">
+    <!-- 关闭按钮 -->
+    <div class="absolute top-6 right-8 text-purple-500 hover:text-purple-700 text-5xl cursor-pointer transition-colors z-[260]" id="close-gift-page">&times;</div>
+
+    <!-- 步骤1：盲盒选择视图 -->
+    <div id="blind-box-view" class="min-h-screen flex flex-col items-center justify-center py-12 px-6 transition-opacity duration-300">
+        <h1 class="text-5xl md:text-6xl font-cursive font-bold text-purple-600 mb-12 drop-shadow-md animate-bounce">礼物时间！！🎉</h1>
+
+        <div class="flex flex-col md:flex-row gap-8 max-w-4xl w-full justify-center items-stretch">
+            <div class="glass-card flex-1 p-8 flex flex-col items-center text-center transform hover:-translate-y-2 transition-transform duration-300">
+                <img src="盲盒.png" alt="盲盒1" class="w-48 h-48 object-contain mb-8 drop-shadow-lg transform hover:scale-110 transition-transform cursor-zoom-in zoomable-img">
+                <p class="text-xl font-bold text-gray-700 mb-8 h-14 flex items-center justify-center w-full">看起来像是某种红包？？🧧</p>
+                <button class="select-gift-btn w-full bg-purple-500 hover:bg-purple-600 text-white text-lg font-bold py-4 rounded-full shadow-lg transition-colors" data-gift="1">就选它！</button>
+            </div>
+            <div class="glass-card flex-1 p-8 flex flex-col items-center text-center transform hover:-translate-y-2 transition-transform duration-300">
+                <img src="盲盒.png" alt="盲盒2" class="w-48 h-48 object-contain mb-8 drop-shadow-lg transform hover:scale-110 transition-transform cursor-zoom-in zoomable-img">
+                <p class="text-xl font-bold text-gray-700 mb-8 h-14 flex items-center justify-center w-full">疑似一款STEAM新游戏？？🎮</p>
+                <button class="select-gift-btn w-full bg-fuchsia-500 hover:bg-fuchsia-600 text-white text-lg font-bold py-4 rounded-full shadow-lg transition-colors" data-gift="2">就选它！</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 步骤2：最终展示视图 (反转剧情) -->
+    <div id="final-reveal-view" class="min-h-screen hidden flex-col items-center justify-center py-12 px-6">
+        <div class="text-center mb-12">
+            <h1 class="text-4xl md:text-5xl font-bold text-fuchsia-600 mb-4 leading-relaxed drop-shadow-sm">
+                小孩子才做选择，
+            </h1>
+            <h1 class="text-3xl md:text-4xl font-bold text-purple-600 leading-relaxed drop-shadow-sm">
+                苑姐这么好的人，当然是<span class="text-fuchsia-500 text-5xl">两个都要啦！🥰</span>
+            </h1>
+        </div>
+
+        <div class="flex flex-col md:flex-row gap-10 max-w-5xl w-full justify-center items-center">
+            <!-- 红包区域 -->
+            <div class="w-full md:w-1/2 flex flex-col items-center group">
+                <div class="relative w-full aspect-video rounded-2xl shadow-2xl border-[6px] border-white transform md:rotate-2 group-hover:scale-105 transition-all duration-300 cursor-zoom-in bg-white p-2 overflow-hidden flex items-center justify-center">
+                    <img src="红包.jpg" alt="红包口令" class="max-w-full max-h-full object-contain zoomable-img">
+                    <div class="absolute -top-4 -right-4 text-4xl animate-bounce">🧧</div>
+                </div>
+                <!-- 新增：礼物一 标签 -->
+                <div class="mt-6 px-8 py-2 bg-purple-100/80 backdrop-blur-sm border border-purple-200 text-purple-600 rounded-full font-bold text-xl shadow-sm transform md:rotate-1 group-hover:scale-105 transition-all duration-300 tracking-wider">
+                    🎁 礼物一
+                </div>
+            </div>
+
+            <!-- Steam 区域 -->
+            <div class="w-full md:w-1/2 flex flex-col items-center group">
+                <div class="relative w-full aspect-video rounded-2xl shadow-2xl border-[6px] border-white transform md:-rotate-2 group-hover:scale-105 transition-all duration-300 cursor-zoom-in bg-[#1b2838] p-2 overflow-hidden flex items-center justify-center">
+                    <img src="STEAM游戏.png" alt="Steam游戏" class="max-w-full max-h-full object-contain zoomable-img">
+                    <div class="absolute -top-4 -left-4 text-4xl animate-pulse">🎁</div>
+                </div>
+                <!-- 新增：礼物二 标签 -->
+                <div class="mt-6 px-8 py-2 bg-fuchsia-100/80 backdrop-blur-sm border border-fuchsia-200 text-fuchsia-600 rounded-full font-bold text-xl shadow-sm transform md:-rotate-1 group-hover:scale-105 transition-all duration-300 tracking-wider">
+                    🎮 礼物二
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- 专属确认弹窗 -->
+<div id="custom-confirm" class="fixed inset-0 z-[300] hidden items-center justify-center bg-black/60 backdrop-blur-sm transition-opacity opacity-0 duration-300">
+    <div class="bg-white rounded-3xl p-8 max-w-sm w-full mx-4 shadow-2xl transform scale-95 transition-transform duration-300" id="confirm-box">
+        <div class="text-6xl text-center mb-4">🤔</div>
+        <h3 class="text-2xl font-bold text-center text-gray-800 mb-8" id="confirm-msg">你选择礼物1，确定吗？</h3>
+        <div class="flex gap-4">
+            <button id="cancel-btn" class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold py-3 rounded-full transition-colors">取消</button>
+            <button id="confirm-btn" class="flex-1 bg-purple-500 hover:bg-purple-600 text-white font-bold py-3 rounded-full shadow-lg transition-colors">确定</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        const loginOverlay = document.getElementById('login-overlay');
+        const secretCodeInput = document.getElementById('secret-code');
+        const unlockBtn = document.getElementById('unlock-btn');
+        const errorMsg = document.getElementById('error-msg');
+        const body = document.body;
+
+        // 🎵 提前获取 BGM 播放器
+        const bgmBtn = document.getElementById('bgm-btn');
+        const bgmAudio = document.getElementById('bgm-audio');
+        let isBgmPlaying = false;
+
+        const CORRECT_PASSWORD = '0723';
+
+        const handleLogin = () => {
+            if (secretCodeInput.value === CORRECT_PASSWORD) {
+                errorMsg.style.opacity = '0';
+                unlockBtn.innerHTML = '解锁成功！正在开启... 😈';
+                unlockBtn.classList.remove('from-purple-500', 'to-fuchsia-500');
+                unlockBtn.classList.add('from-green-400', 'to-emerald-400');
+
+                // 🌟 自动触发音乐播放
+                if (bgmAudio && !isBgmPlaying) {
+                    bgmAudio.play().then(() => {
+                        isBgmPlaying = true;
+                        bgmBtn.innerHTML = '暂停专属BGM⏸️';
+                        bgmBtn.classList.add('animate-pulse', 'shadow-[0_0_15px_rgba(168,85,247,0.6)]');
+                    }).catch(err => console.log("自动播放被拦截:", err));
+                }
+
+                setTimeout(() => {
+                    loginOverlay.style.opacity = '0';
+                    setTimeout(() => {
+                        loginOverlay.style.display = 'none';
+                        body.style.overflow = 'auto';
+
+                        startKuromiMagic();
+                        initScrollAnimations();
+                        window.scrollTo({ top: 0, behavior: 'smooth' });
+                    }, 1000);
+                }, 800);
+            } else {
+                errorMsg.style.opacity = '1';
+                secretCodeInput.value = '';
+                const card = loginOverlay.querySelector('.glass-card');
+                card.animate([
+                    { transform: 'translateX(0px)' },
+                    { transform: 'translateX(-10px)' },
+                    { transform: 'translateX(10px)' },
+                    { transform: 'translateX(-10px)' },
+                    { transform: 'translateX(10px)' },
+                    { transform: 'translateX(0px)' }
+                ], { duration: 400, easing: 'ease-in-out' });
+            }
+        };
+
+        unlockBtn.addEventListener('click', handleLogin);
+        secretCodeInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') handleLogin();
+        });
+
+        // 库洛米专属掉落魔法
+        const startKuromiMagic = () => {
+            const container = document.getElementById('sakura-container');
+            if (!container) return;
+
+            const elements = ['🖤', '💜', '🎀', '✦'];
+
+            const createMagicItem = () => {
+                const item = document.createElement('div');
+                item.innerText = elements[Math.floor(Math.random() * elements.length)];
+                item.style.position = 'absolute';
+                item.style.fontSize = `${Math.random() * 15 + 10}px`;
+                item.style.pointerEvents = 'none';
+                item.style.left = `${Math.random() * 100}vw`;
+                item.style.top = `-30px`;
+                item.style.opacity = '0.8';
+
+                container.appendChild(item);
+
+                const duration = Math.random() * 6000 + 6000;
+                const sway = Math.random() * 200 - 100;
+                const rotations = Math.random() * 360 - 180;
+
+                const animation = item.animate([
+                    { transform: 'translate3d(0, 0, 0) rotate(0deg)', opacity: Math.random() * 0.5 + 0.5 },
+                    { transform: `translate3d(${sway}px, 105vh, 0) rotate(${rotations}deg)`, opacity: 0 }
+                ], {
+                    duration: duration,
+                    easing: 'linear'
+                });
+
+                animation.onfinish = () => item.remove();
+            };
+
+            setInterval(createMagicItem, 300);
+        };
+
+        const initScrollAnimations = () => {
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.classList.add('is-visible');
+                        observer.unobserve(entry.target);
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            document.querySelectorAll('.fade-in-section').forEach(section => {
+                observer.observe(section);
+            });
+        };
+
+        document.querySelectorAll('nav a, #start-journey').forEach(anchor => {
+            anchor.addEventListener('click', function(e) {
+                e.preventDefault();
+                let targetId;
+                if (this.id === 'start-journey') {
+                    targetId = '#memories';
+                } else {
+                    targetId = this.getAttribute('href');
+                }
+                const targetElement = document.querySelector(targetId);
+                if (targetElement) {
+                    targetElement.scrollIntoView({ behavior: 'smooth' });
+                }
+            });
+        });
+
+        // 全局图片放大功能
+        const lightbox = document.getElementById('image-lightbox');
+        const lightboxImg = document.getElementById('lightbox-img');
+        const closeLightbox = document.getElementById('close-lightbox');
+
+        document.body.addEventListener('click', function(e) {
+            if (e.target && e.target.classList.contains('zoomable-img')) {
+                lightboxImg.src = e.target.src;
+                lightbox.classList.remove('hidden');
+                void lightbox.offsetWidth;
+                lightbox.classList.remove('opacity-0');
+                lightbox.classList.add('opacity-100');
+                lightboxImg.classList.remove('scale-95');
+                lightboxImg.classList.add('scale-100');
+                document.body.style.overflow = 'hidden';
+            }
+        });
+
+        const hideLightbox = () => {
+            lightbox.classList.remove('opacity-100');
+            lightbox.classList.add('opacity-0');
+            lightboxImg.classList.remove('scale-100');
+            lightboxImg.classList.add('scale-95');
+            setTimeout(() => {
+                lightbox.classList.add('hidden');
+                document.body.style.overflow = 'auto';
+            }, 300);
+        };
+
+        closeLightbox.addEventListener('click', hideLightbox);
+        lightbox.addEventListener('click', (e) => {
+            if (e.target !== lightboxImg) hideLightbox();
+        });
+
+        // 🎤 麦克风声控吹蜡烛与盲盒逻辑
+        const cakeTitle = document.getElementById('cake-title');
+        const cakeDesc = document.getElementById('cake-desc');
+        const giftBtn = document.getElementById('gift-btn');
+        const micBtn = document.getElementById('mic-btn');
+        const interactiveCake = document.getElementById('interactive-cake');
+        const candles = document.querySelectorAll('.candle');
+
+        const giftPage = document.getElementById('gift-page');
+        const closeGiftPage = document.getElementById('close-gift-page');
+        const blindBoxView = document.getElementById('blind-box-view');
+        const finalRevealView = document.getElementById('final-reveal-view');
+
+        const customConfirm = document.getElementById('custom-confirm');
+        const confirmBox = document.getElementById('confirm-box');
+        const confirmMsg = document.getElementById('confirm-msg');
+        const cancelBtn = document.getElementById('cancel-btn');
+        const confirmBtn = document.getElementById('confirm-btn');
+
+        let selectedGift = 1;
+
+        // 核心吹蜡烛状态
+        let candlesLit = 3;
+        let isCandleBlown = false;
+        let micStream = null;
+        let audioContext = null;
+
+        // 吹灭单根蜡烛的方法
+        const blowOutOneCandle = () => {
+            if (candlesLit <= 0) return;
+            candlesLit--;
+
+            // 从右向左熄灭蜡烛
+            const candle = candles[candlesLit];
+            const flame = candle.querySelector('.flame');
+            const smoke = candle.querySelector('.smoke');
+
+            // 熄灭火焰，显示烟雾
+            flame.style.display = 'none';
+            smoke.classList.remove('hidden');
+            void smoke.offsetWidth;
+            smoke.style.opacity = '1';
+
+            // 烟雾渐隐
+            setTimeout(() => {
+                smoke.style.opacity = '0';
+            }, 800);
+
+            // 当 3 根全部熄灭时
+            if (candlesLit === 0) {
+                isCandleBlown = true;
+                // 关闭麦克风收音
+                if (micStream) micStream.getTracks().forEach(track => track.stop());
+                if (audioContext) audioContext.close();
+
+                cakeTitle.innerText = '许愿成功！生日快乐！';
+                cakeDesc.innerText = '（蜡烛全部吹灭啦~）';
+
+                setTimeout(() => {
+                    giftBtn.classList.remove('hidden');
+                    giftBtn.classList.add('animate-bounce');
+                }, 1000);
+            }
+        };
+
+        // 降级体验：支持手动点击火焰熄灭
+        document.querySelectorAll('.flame').forEach(flame => {
+            flame.addEventListener('click', blowOutOneCandle);
+        });
+
+        // 开启麦克风监听
+        if (micBtn) {
+            micBtn.addEventListener('click', async () => {
+                micBtn.innerHTML = '正在唤醒魔法...';
+                try {
+                    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                    audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                    const analyser = audioContext.createAnalyser();
+                    const microphone = audioContext.createMediaStreamSource(micStream);
+                    microphone.connect(analyser);
+                    analyser.fftSize = 256;
+                    const bufferLength = analyser.frequencyBinCount;
+                    const dataArray = new Uint8Array(bufferLength);
+
+                    micBtn.classList.add('hidden');
+                    interactiveCake.classList.remove('hidden');
+                    cakeDesc.innerText = '（现在，对着手机/麦克风吹气吧，呼~ 💨 ）';
+
+                    let lastBlowTime = 0;
+
+                    const checkVolume = () => {
+                        if (candlesLit === 0) return; // 吹完了就停止检测
+
+                        analyser.getByteFrequencyData(dataArray);
+                        let sum = 0;
+                        for (let i = 0; i < bufferLength; i++) {
+                            sum += dataArray[i];
+                        }
+                        let average = sum / bufferLength;
+
+                        // 吹气阈值：平均音量 > 40。加一个 600ms 冷却时间，让蜡烛有节奏地一根根熄灭
+                        if (average > 40 && Date.now() - lastBlowTime > 600) {
+                            blowOutOneCandle();
+                            lastBlowTime = Date.now();
+                        }
+                        requestAnimationFrame(checkVolume);
+                    };
+                    checkVolume();
+                } catch (err) {
+                    console.error('麦克风权限被拒绝', err);
+                    micBtn.classList.add('hidden');
+                    interactiveCake.classList.remove('hidden');
+                    cakeDesc.innerText = '（麦克风没打开哦，不过没关系，直接点击火苗也能吹灭！👇）';
+                }
+            });
+        }
+
+        // 打开礼物选择界面
+        if(giftBtn) {
+            giftBtn.addEventListener('click', () => {
+                giftPage.classList.remove('hidden');
+                void giftPage.offsetWidth;
+                giftPage.classList.remove('opacity-0');
+                document.body.style.overflow = 'hidden';
+            });
+        }
+
+        if(closeGiftPage) {
+            closeGiftPage.addEventListener('click', () => {
+                giftPage.classList.add('opacity-0');
+                setTimeout(() => {
+                    giftPage.classList.add('hidden');
+                    document.body.style.overflow = 'auto';
+                }, 500);
+            });
+        }
+
+        document.querySelectorAll('.select-gift-btn').forEach(btn => {
+            btn.addEventListener('click', function() {
+                selectedGift = this.getAttribute('data-gift');
+                confirmMsg.innerText = `你选择礼物${selectedGift}，确定吗？`;
+
+                customConfirm.classList.remove('hidden');
+                customConfirm.classList.add('flex');
+                void customConfirm.offsetWidth;
+                customConfirm.classList.remove('opacity-0');
+                confirmBox.classList.remove('scale-95');
+                confirmBox.classList.add('scale-100');
+            });
+        });
+
+        const closeConfirmBox = () => {
+            customConfirm.classList.remove('opacity-100');
+            customConfirm.classList.add('opacity-0');
+            confirmBox.classList.remove('scale-100');
+            confirmBox.classList.add('scale-95');
+            setTimeout(() => {
+                customConfirm.classList.add('hidden');
+                customConfirm.classList.remove('flex');
+            }, 300);
+        }
+
+        if(cancelBtn) cancelBtn.addEventListener('click', closeConfirmBox);
+
+        if(confirmBtn) {
+            confirmBtn.addEventListener('click', () => {
+                closeConfirmBox();
+
+                blindBoxView.classList.add('opacity-0');
+                setTimeout(() => {
+                    blindBoxView.classList.add('hidden');
+
+                    finalRevealView.classList.remove('hidden');
+                    finalRevealView.classList.add('flex');
+
+                    finalRevealView.style.opacity = '0';
+                    void finalRevealView.offsetWidth;
+                    finalRevealView.style.transition = 'opacity 1s ease-in-out';
+                    finalRevealView.style.opacity = '1';
+                }, 400);
+            });
+        }
+
+        // BGM 按钮控制
+        if (bgmBtn && bgmAudio) {
+            bgmBtn.addEventListener('click', () => {
+                if (isBgmPlaying) {
+                    bgmAudio.pause();
+                    bgmBtn.innerHTML = '播放专属BGM🎵';
+                    bgmBtn.classList.remove('animate-pulse', 'shadow-[0_0_15px_rgba(168,85,247,0.6)]');
+                } else {
+                    bgmAudio.play();
+                    bgmBtn.innerHTML = '暂停专属BGM⏸️';
+                    bgmBtn.classList.add('animate-pulse', 'shadow-[0_0_15px_rgba(168,85,247,0.6)]');
+                }
+                isBgmPlaying = !isBgmPlaying;
+            });
+        }
+    });
+</script>
+</body>
+</html>
